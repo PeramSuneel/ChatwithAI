@@ -1,5 +1,6 @@
 interface Env {
   APP_ENV: string;
+  ALLOWED_ORIGIN?: string;
   OPENAI_API_KEY?: string;
   GEMINI_API_KEY?: string;
   ANTHROPIC_API_KEY?: string;
@@ -9,19 +10,21 @@ interface Env {
 const PROVIDERS = ["openai", "gemini", "claude", "grok"] as const;
 const MAX_PROMPT_LENGTH = 12000;
 
-function json(data: unknown, status = 200): Response {
+function json(data: unknown, status = 200, headers: HeadersInit = {}): Response {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store"
+      "Cache-Control": "no-store",
+      ...headers
     }
   });
 }
 
-function corsHeaders(request: Request): HeadersInit {
+function corsHeaders(request: Request, env: Env): HeadersInit {
   const origin = request.headers.get("Origin") ?? "";
   const allowed = new Set(["http://localhost:5173", "http://127.0.0.1:5173"]);
+  if (env.ALLOWED_ORIGIN) allowed.add(env.ALLOWED_ORIGIN);
   const headers: Record<string, string> = {
     "Vary": "Origin",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -33,34 +36,32 @@ function corsHeaders(request: Request): HeadersInit {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const headers = corsHeaders(request);
+    const headers = corsHeaders(request, env);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     const url = new URL(request.url);
 
     if (url.pathname === "/health" && request.method === "GET") {
-      return new Response(JSON.stringify({ status: "ok", service: "chatwithai-api" }), {
-        headers: { ...headers, "Content-Type": "application/json", "Cache-Control": "no-store" }
-      });
+      return json({ status: "ok", service: "chatwithai-api" }, 200, headers);
     }
 
-    if (url.pathname !== "/api/compare") return json({ error: "Not found" }, 404);
-    if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+    if (url.pathname !== "/api/compare") return json({ error: "Not found" }, 404, headers);
+    if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, headers);
 
     const contentLength = Number(request.headers.get("Content-Length") ?? "0");
-    if (contentLength > 16000) return json({ error: "Request too large" }, 413);
+    if (contentLength > 16000) return json({ error: "Request too large" }, 413, headers);
 
     let body: { prompt?: unknown };
     try {
       body = await request.json() as { prompt?: unknown };
     } catch {
-      return json({ error: "Invalid JSON body" }, 400);
+      return json({ error: "Invalid JSON body" }, 400, headers);
     }
 
     if (typeof body.prompt !== "string" || !body.prompt.trim()) {
-      return json({ error: "A non-empty prompt is required" }, 400);
+      return json({ error: "A non-empty prompt is required" }, 400, headers);
     }
     if (body.prompt.length > MAX_PROMPT_LENGTH) {
-      return json({ error: `Prompt must be ${MAX_PROMPT_LENGTH} characters or fewer` }, 413);
+      return json({ error: `Prompt must be ${MAX_PROMPT_LENGTH} characters or fewer` }, 413, headers);
     }
 
     // Provider adapters are added in the next implementation stage. Never fabricate answers.
@@ -80,6 +81,6 @@ export default {
       }
     ]));
 
-    return json({ results, note: "No provider response was generated." }, 200);
+    return json({ results, note: "No provider response was generated." }, 200, headers);
   }
 };
