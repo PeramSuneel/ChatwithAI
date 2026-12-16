@@ -1,6 +1,0 @@
-name = "chatwithai-api"
-main = "src/index.ts"
-compatibility_date = "2025-01-15"
-
-[vars]
-APP_ENV = "development"
