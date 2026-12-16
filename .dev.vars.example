@@ -1,6 +1,0 @@
-# Copy to worker/.dev.vars for local Worker development.
-# Add real credentials only to your local untracked .dev.vars file.
-OPENAI_API_KEY=
-GEMINI_API_KEY=
-ANTHROPIC_API_KEY=
-XAI_API_KEY=
