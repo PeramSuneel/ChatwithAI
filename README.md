@@ -2,64 +2,50 @@
 
 **One Prompt. Four AI Brains. Four Perspectives.**
 
-ChatwithAI is an independent AI comparison workspace. Submit one prompt and compare separate answers from OpenAI, Google Gemini, Anthropic Claude, and xAI Grok.
+ChatwithAI is a browser-only workspace for comparing answers from ChatGPT, Google Gemini, Anthropic Claude, and xAI Grok.
 
-## Project status
+## How it works
 
-Stage 1 foundation: React + TypeScript frontend and a Cloudflare Worker API shell.
+1. Enter your question in ChatwithAI.
+2. Open each AI website using its button. ChatwithAI copies the same prompt to your clipboard.
+3. Paste and submit the prompt on that AI provider's website using your own account.
+4. Copy the answer from the provider and paste it into its matching panel in ChatwithAI.
+5. Compare all four answers side by side.
 
-Provider integrations are not enabled yet. The interface must never display placeholder text as a genuine provider answer. A provider is only marked successful after its real API responds.
+## Important design choices
 
-## Structure
-
-- `src/` — React application
-- `worker/` — Cloudflare Worker API
-- `.dev.vars.example` — local secret names only (never real credentials)
-
-## Requirements
-
-- Node.js 20+
-- npm
-- Cloudflare account for deployment
-- API credentials for each provider before live comparisons can work
+- No API keys or API billing.
+- No backend, Cloudflare Worker, or database.
+- No account linking or passwords collected by ChatwithAI.
+- Provider websites handle their own sign-in, usage limits, and terms.
+- Answers are pasted by the user; ChatwithAI does not scrape other tabs or access provider sessions.
+- Answers stay in the current browser page state and are not uploaded to a ChatwithAI server. Refreshing or closing the page clears them.
 
 ## Local development
 
+Requirements: Node.js 20+ and npm.
+
 ```bash
 npm install
 npm run dev
 ```
 
-The frontend runs on Vite. During local development, configure the Worker separately:
+Open the local URL printed by Vite (usually http://localhost:5173).
+
+Create a production build:
 
 ```bash
-cd worker
-npm install
-npm run dev
+npm run build
+npm run preview
 ```
-
-Set provider credentials as Worker secrets, never in frontend environment variables or committed files.
-
-## Planned provider secrets
-
-- `OPENAI_API_KEY`
-- `GEMINI_API_KEY`
-- `ANTHROPIC_API_KEY`
-- `XAI_API_KEY`
-
-See `worker/README.md` for the API setup and deployment plan.
-
-## Security principles
-
-- No visitor accounts or mandatory visitor API keys.
-- Provider credentials stay on the server.
-- No prompt/response persistence by this application.
-- Validate request size and input on the server.
-- Return provider-specific errors independently; one failure must not hide other results.
 
 ## Deployment
 
-Frontend: Cloudflare Pages. API: Cloudflare Workers. Configure the frontend API base URL and Worker secrets in the respective deployment environments.
+This is a static Vite site. It can be hosted on GitHub Pages, Cloudflare Pages, or any static web host. No server-side secrets or environment variables are required.
+
+## Browser limitations
+
+A website cannot normally read content from other websites' tabs or reuse their signed-in sessions. This project intentionally uses official provider website links and user-mediated copy/paste instead of automating or scraping private chats.
 
 ## License
 
