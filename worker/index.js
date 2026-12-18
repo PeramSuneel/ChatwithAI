@@ -4,6 +4,18 @@ const ALLOWED_ORIGINS = new Set([
   "http://127.0.0.1:5173"
 ]);
 const MODEL = "gemini-3.5-flash-lite";
+const rateBuckets = new Map();
+
+function isRateLimited(ip) {
+  const now = Date.now();
+  const bucket = rateBuckets.get(ip);
+  if (!bucket || now - bucket.startedAt >= 60_000) {
+    rateBuckets.set(ip, { startedAt: now, count: 1 });
+    return false;
+  }
+  bucket.count += 1;
+  return bucket.count > 20;
+}
 
 function corsHeaders(origin) {
   const allowed = ALLOWED_ORIGINS.has(origin) ? origin : "https://peramsuneel.github.io";
@@ -34,6 +46,10 @@ export default {
     if (!ALLOWED_ORIGINS.has(origin)) {
       return json({ error: "This website origin is not allowed." }, 403, origin);
     }
+    const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+    if (isRateLimited(clientIp)) {
+      return json({ error: "Too many requests from this connection. Wait one minute and try again." }, 429, origin);
+    }
     if (!env.GEMINI_API_KEY) {
       return json({ error: "Gemini API key is not configured on the Cloudflare Worker." }, 503, origin);
     }
@@ -61,10 +77,10 @@ export default {
 
     try {
       const upstream = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
           body: JSON.stringify({
             contents,
             generationConfig: { temperature: 0.7, maxOutputTokens: 2048 }
