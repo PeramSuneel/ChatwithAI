@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowUpRight, Check, Clipboard, Moon, Plus, Sparkles, Sun, ExternalLink, Trash2 } from "lucide-react";
+import { Check, Clipboard, Moon, Plus, Sparkles, Sun, ExternalLink, Trash2 } from "lucide-react";
 
 type Provider = {
   id: string;
@@ -54,7 +54,7 @@ export default function App() {
   return (
     <main className={dark ? "app dark" : "app light"}>
       <header className="topbar">
-        <a className="brand" href="/" aria-label="ChatwithAI home">
+        <a className="brand" href="/ChatwithAI/" aria-label="ChatwithAI home">
           <span className="brand-icon"><Sparkles size={19} /></span>
           <span>Chatwith<span className="brand-highlight">AI</span></span>
         </a>
