@@ -17,7 +17,7 @@ ChatwithAI is a browser-based AI comparison workspace. In the free-only configur
 
 - Frontend: Vite + React, hosted on GitHub Pages.
 - Backend: Cloudflare Worker on the Cloudflare Workers Free plan.
-- Model: `gemini-2.5-flash-lite`, selected because Google's current pricing documentation lists free input and output tokens on the free tier.
+- Model: `gemini-3.5-flash-lite`, selected because Google's current pricing documentation lists free input and output tokens on the free tier.
 - Secret: `GEMINI_API_KEY`, stored as a Worker secret.
 
 ## Setup (do not enable billing)
